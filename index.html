@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فایل‌یاب هوشمند املاک | Kian Real Estate OS</title>
+  <!-- SheetJS for real in-browser .xlsx export & import -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f3d52;
+      --primary-light: #1e5f7c;
+      --gold: #c9a25b;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green-d: #166534;
+      --green-l: #dcfce7;
+      --amber: #fef3c7;
+      --red: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Tahoma, Vazirmatn, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff; padding: 18px 24px; border-bottom: 4px solid var(--gold);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; font-size: 0.82rem; opacity: 0.9; }
+    .container { max-width: 1440px; margin: 0 auto; padding: 18px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 9px 16px; border: 1px solid var(--border); background: var(--surface);
+      border-radius: 10px; cursor: pointer; font-family: inherit; font-weight: bold;
+      color: var(--primary); transition: 0.15s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--primary); border-right: 4px solid var(--gold); padding-right: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-right: 4px solid var(--gold);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); }
+    .kpi .val { font-size: 1.3rem; font-weight: bold; color: var(--primary); margin-top: 4px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: bold; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: 0.85rem; background: #fff; color: var(--text);
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      padding: 9px 15px; border: none; border-radius: 8px; cursor: pointer;
+      font-family: inherit; font-size: 0.84rem; font-weight: bold;
+      background: var(--primary); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--primary-light); }
+    .btn-gold { background: var(--gold); color: var(--primary); }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .dork-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .dork-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .dork-item .title { font-weight: bold; color: var(--primary); font-size: 0.86rem; }
+    .dork-item code { font-size: 0.72rem; color: #334155; direction: ltr; text-align: left; display: block; background: #fff; padding: 6px; border-radius: 6px; border: 1px solid var(--border); word-break: break-all; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; font-size: 0.8rem; }
+    th { background: var(--primary-light); color: #fff; padding: 10px 7px; white-space: nowrap; }
+    td { padding: 8px 7px; border-bottom: 1px solid var(--border); text-align: center; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: bold; }
+    .b-golden { background: var(--green-d); color: #fff; }
+    .b-good { background: var(--green-l); color: #166534; }
+    .b-fair { background: var(--amber); color: #854d0e; }
+    .b-exp { background: var(--red); color: #991b1b; }
+    .b-na { background: #e2e8f0; color: #475569; }
+    a.link { color: #0b5394; text-decoration: none; font-weight: bold; }
+    a.link:hover { text-decoration: underline; }
+    .note { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>فایل‌یاب هوشمند املاک | Kian Real Estate OS</h1>
+      <p>موتور جستجوی چندسکویی + تحلیل عرف و صرفه خرید + افزودن/ایمپورت فایل + خروجی مستقیم اکسل (.xlsx)</p>
+    </div>
+    <div class="btn-row" style="margin:0;">
+      <button class="btn btn-gold" onclick="exportExcel()">خروجی اکسل (.xlsx)</button>
+      <button class="btn btn-outline" style="background:#fff;" onclick="exportJSON()">خروجی JSON</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('radar', this)">۱. رادار و جستجوی هوشمند لوکیشن</button>
+      <button class="tab-btn" onclick="switchTab('db', this)">۲. بانک فایل‌ها و تحلیل صرفه (<span id="countBadge">0</span>)</button>
+      <button class="tab-btn" onclick="switchTab('add', this)">۳. افزودن فایل / ایمپورت اکسل</button>
+      <button class="tab-btn" onclick="switchTab('calc', this)">۴. ماشین‌حساب سود خالص و سر‌به‌سر</button>
+    </div>
+
+    <!-- TAB 1: LOCATION RADAR & DORKING -->
+    <div id="tab-radar" class="tab-panel active">
+      <div class="card">
+        <h2>ورودی لوکیشن و ساخت خودکار استراتژی جستجو</h2>
+        <div class="grid">
+          <div><label>شهر</label><input id="locCity" value="تنکابن" placeholder="مثلاً: تنکابن، اصفهان، شاهین‌شهر" /></div>
+          <div><label>محله / خیابان‌ها (با کاما جدا کنید)</label><input id="locZone" value="ساحل طلایی" placeholder="مثلاً: بلوار شیرودی، کریم‌آباد" /></div>
+          <div><label>نوع ملک</label>
+            <select id="locType">
+              <option value="آپارتمان">آپارتمان</option>
+              <option value="کلنگی">کلنگی / مشارکت</option>
+              <option value="ویلا">ویلا / ویلایی</option>
+              <option value="زمین">زمین</option>
+              <option value="تجاری">تجاری / مغازه</option>
+              <option value="پیش‌فروش">پیش‌فروش</option>
+              <option value="مزایده">مزایده</option>
+            </select>
+          </div>
+          <div><label>کلیدواژه فوریت / مالک</label>
+            <select id="locKw">
+              <option value="مالک مستقیم OR شخصی OR بدون واسطه">مالک مستقیم / شخصی</option>
+              <option value="فروش فوری OR زیر قیمت OR اکازیون">فروش فوری / زیر قیمت</option>
+              <option value="تهاتر OR معاوضه">تهاتر / معاوضه</option>
+              <option value="تک برگ OR عرصه و اعیان">سند تک‌برگ / عرصه و اعیان</option>
+              <option value="مزایده OR ستاد ایران">مزایده رسمی</option>
+            </select>
+          </div>
+          <div><label>میانه متری عرف برآوردی (تومان)</label><input id="locMedian" type="number" value="138500000" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="generateRadar()">تولید خودکار لینک‌های جستجو و نقشه</button>
+          <button class="btn btn-outline" onclick="copyDorks()">کپی کل کوئری‌ها برای اجرا در Gemini / Google</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>لینک‌های مستقیم جستجوی ۷ لایه (یک‌کلیک روی هر سکو)</h2>
+        <div class="note">به‌دلیل محدودیت CORS و کپچا روی هاست‌های استاتیک Vercel، این موتور تمام کوئری‌های تخصصی را آماده می‌کند تا با یک کلیک در دیوار، شیپور، کیلید، دلتا، ستاد ایران، تلگرام عمومی و نقشه‌ها باز شوند.</div>
+        <div class="dork-grid" id="dorkGrid"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DATABASE & FILTER -->
+    <div id="tab-db" class="tab-panel">
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <div class="grid">
+          <div><label>جستجوی سریع</label><input id="fSearch" placeholder="شناسه، محله، توضیحات، سند..." oninput="renderDB()" /></div>
+          <div><label>فیلتر منطقه</label><select id="fZone" onchange="renderDB()"><option value="">همه مناطق</option></select></div>
+          <div><label>فیلتر صرفه خرید</label>
+            <select id="fVerdict" onchange="renderDB()">
+              <option value="">همه موارد</option>
+              <option value="اکازیون طلایی">اکازیون طلایی</option>
+              <option value="مناسب / ارزنده">مناسب / ارزنده</option>
+              <option value="قیمت عرف">قیمت عرف</option>
+              <option value="گران">گران</option>
+              <option value="داده ناقص / بدون بنچمارک">داده ناقص / بدون بنچمارک</option>
+            </select>
+          </div>
+          <div><label>مرتب‌سازی</label>
+            <select id="fSort" onchange="renderDB()">
+              <option value="default">پیش‌فرض</option>
+              <option value="diff_asc">بیشترین تخفیف زیر عرف</option>
+              <option value="price_asc">ارزان‌ترین قیمت کل</option>
+              <option value="psqm_asc">ارزان‌ترین قیمت متری</option>
+              <option value="risk_asc">کمترین ریسک حقوقی</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>شناسه</th><th>فروشنده</th><th>منطقه</th><th>نوع</th><th>متراژ</th>
+              <th>قیمت کل (تومان)</th><th>متری</th><th>اختلاف با عرف</th><th>صرفه خرید</th>
+              <th>ریسک</th><th>نقشه / آگهی</th><th>حذف</th>
+            </tr>
+          </thead>
+          <tbody id="dbBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: ADD LISTING & IMPORT EXCEL -->
+    <div id="tab-add" class="tab-panel">
+      <div class="card">
+        <h2>افزودن دستی آگهی جدید (ذخیره خودکار در مرورگر + خروجی اکسل)</h2>
+        <div class="grid">
+          <div><label>شناسه (خودکار اگر خالی باشد)</label><input id="nId" placeholder="TNB-39" /></div>
+          <div><label>دسته فروشنده</label>
+            <select id="nSeller"><option>مالک مستقیم</option><option>املاک</option><option>فایل شخصی</option><option>نامشخص</option></select>
+          </div>
+          <div><label>منطقه / محله</label><input id="nZone" placeholder="مثلاً: ساحل طلایی" /></div>
+          <div><label>نوع ملک</label><input id="nType" value="آپارتمان" /></div>
+          <div><label>متراژ (متر)</label><input id="nArea" type="number" placeholder="110" /></div>
+          <div><label>قیمت کل (تومان)</label><input id="nPrice" type="number" placeholder="12500000000" /></div>
+          <div><label>میانه متری عرف (تومان)</label><input id="nMed" type="number" placeholder="138500000" /></div>
+          <div><label>وضعیت سند</label><input id="nDeed" value="تک‌برگ عرصه و اعیان" /></div>
+          <div><label>ریسک حقوقی (۰ تا ۱۰۰)</label><input id="nRisk" type="number" value="25" /></div>
+          <div><label>لینک آگهی</label><input id="nUrl" placeholder="https://divar.ir/v/..." /></div>
+        </div>
+        <div style="margin-top:10px;"><label>مشخصات / توضیحات OSINT</label><input id="nSpecs" placeholder="سال ساخت، طبقه، پارکینگ، شماره علنی..." /></div>
+        <div class="btn-row">
+          <button class="btn" onclick="addManualListing()">افزودن به بانک فایل‌ها</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>ایمپورت مستقیم فایل اکسل (.xlsx / .csv) به برنامه</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:0;">می‌توانید فایل اکسل قبلی خود یا هر خروجی `.xlsx` / `.csv` را آپلود کنید تا تمام ردیف‌ها وارد داشبورد شوند.</p>
+        <input type="file" id="xlsxUpload" accept=".xlsx,.xls,.csv" onchange="importFile(event)" />
+      </div>
+    </div>
+
+    <!-- TAB 4: FINANCIAL CALCULATOR -->
+    <div id="tab-calc" class="tab-panel">
+      <div class="card">
+        <h2>ماشین‌حساب سود خالص و نقطه سر‌به‌سر (افق ۶ ماهه)</h2>
+        <div class="grid">
+          <div><label>قیمت خرید (تومان)</label><input id="cBuy" type="number" value="23250000000" oninput="calcProfit()" /></div>
+          <div><label>متراژ (متر)</label><input id="cArea" type="number" value="155" oninput="calcProfit()" /></div>
+          <div><label>قیمت فروش متری هدف (تومان)</label><input id="cExit" type="number" value="200000000" oninput="calcProfit()" /></div>
+          <div><label>بازسازی / تجهیز (تومان)</label><input id="cRenov" type="number" value="800000000" oninput="calcProfit()" /></div>
+          <div><label>ثبت / استعلام / مفاصا (تومان)</label><input id="cReg" type="number" value="150000000" oninput="calcProfit()" /></div>
+          <div><label>کمیسیون خرید + فروش (%)</label><input id="cComm" type="number" step="0.1" value="1.2" oninput="calcProfit()" /></div>
+          <div><label>هزینه فرصت سرمایه ۶ ماهه (%)</label><input id="cOpp" type="number" step="0.5" value="7.5" oninput="calcProfit()" /></div>
+          <div><label>بافر ریسک (%)</label><input id="cRisk" type="number" step="0.5" value="2.0" oninput="calcProfit()" /></div>
+        </div>
+        <div class="kpis" style="margin-top:16px;" id="calcResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kian_realestate_listings_v1';
+    let listings = [];
+    const fmt = n => (typeof n === 'number' && !isNaN(n)) ? Math.round(n).toLocaleString('fa-IR') : '—';
+
+    function calcFields(r) {
+      const area = Number(r.area) || 0;
+      const price = (r.totalPrice !== null && r.totalPrice !== '' && !isNaN(Number(r.totalPrice))) ? Number(r.totalPrice) : null;
+      const zmed = (r.zoneMedian !== null && r.zoneMedian !== '' && !isNaN(Number(r.zoneMedian))) ? Number(r.zoneMedian) : null;
+      r.pricePerSqm = (price && area > 0) ? Math.round(price / area) : null;
+      if (price && area > 0 && zmed && zmed > 0) {
+        r.diffPct = Number((((price - area * zmed) / (area * zmed)) * 100).toFixed(1));
+        if (r.diffPct <= -15) r.verdict = 'اکازیون طلایی';
+        else if (r.diffPct <= -5) r.verdict = 'مناسب / ارزنده';
+        else if (r.diffPct <= 5) r.verdict = 'قیمت عرف';
+        else r.verdict = 'گران';
+      } else {
+        r.diffPct = null;
+        r.verdict = 'داده ناقص / بدون بنچمارک';
+      }
+      return r;
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(listings));
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function generateRadar() {
+      const city = document.getElementById('locCity').value.trim() || 'تنکابن';
+      const zone = document.getElementById('locZone').value.trim();
+      const type = document.getElementById('locType').value;
+      const kw = document.getElementById('locKw').value;
+      const qBase = `"${city}" ${zone ? `"${zone}"` : ''} "${type}" (${kw})`;
+
+      const dorks = [
+        { name: 'دیوار (Divar)', q: `site:divar.ir/v ${qBase}` },
+        { name: 'شیپور (Sheypoor)', q: `site:sheypoor.com/v ${qBase}` },
+        { name: 'کیلید (Kilid — بنچمارک)', q: `site:kilid.com "${city}" ${zone}` },
+        { name: 'دلتا (Delta)', q: `site:delta.ir "${city}" ${zone} ${type}` },
+        { name: 'شابش / آلونک / ملکانا', q: `(site:shabesh.com OR site:alonak.com OR site:melkana.com) "${city}" ${zone}` },
+        { name: 'مزایدات ستاد ایران و نهادها', q: `(site:setadiran.ir OR site:tamliki.ir OR site:mozayedemelk.ir) "${city}" (${type} OR ملک OR زمین)` },
+        { name: 'کانال‌های عمومی تلگرام', q: `site:t.me/s/ "${city}" ${zone} (فروش OR زیر قیمت OR مالک)` },
+        { name: 'گوگل مپ (مکان‌یابی محدوده)', q: `${city} ${zone}`, directUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(city + ' ' + zone)}` }
+      ];
+
+      window._lastDorks = dorks.map(d => `${d.name}: ${d.q}`).join('\n');
+      document.getElementById('dorkGrid').innerHTML = dorks.map(d => {
+        const url = d.directUrl || `https://www.google.com/search?q=${encodeURIComponent(d.q)}`;
+        return `
+          <div class="dork-item">
+            <div class="title">${d.name}</div>
+            <code>${d.q}</code>
+            <a class="btn" style="padding:6px 10px;font-size:0.78rem;justify-content:center;" href="${url}" target="_blank">اجرای جستجو ↗</a>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyDorks() {
+      if (!window._lastDorks) generateRadar();
+      navigator.clipboard.writeText(window._lastDorks).then(() => alert('تمام کوئری‌ها کپی شدند!'));
+    }
+
+    function badgeClass(v) {
+      if (v === 'اکازیون طلایی') return 'b-golden';
+      if (v === 'مناسب / ارزنده') return 'b-good';
+      if (v === 'قیمت عرف') return 'b-fair';
+      if (v === 'گران') return 'b-exp';
+      return 'b-na';
+    }
+
+    function refreshZones() {
+      const sel = document.getElementById('fZone');
+      const cur = sel.value;
+      const zones = [...new Set(listings.map(x => x.zone).filter(Boolean))];
+      sel.innerHTML = '<option value="">همه مناطق</option>' + zones.map(z => `<option value="${z}">${z}</option>`).join('');
+      sel.value = cur;
+    }
+
+    function renderDB() {
+      const q = document.getElementById('fSearch').value.trim().toLowerCase();
+      const z = document.getElementById('fZone').value;
+      const v = document.getElementById('fVerdict').value;
+      const s = document.getElementById('fSort').value;
+
+      let rows = listings.filter(r => {
+        if (z && r.zone !== z) return false;
+        if (v && r.verdict !== v) return false;
+        if (q) {
+          const hay = [r.id, r.zone, r.address, r.propertyType, r.specs, r.deed, r.osint].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (s === 'diff_asc') rows.sort((a,b) => (a.diffPct ?? 999) - (b.diffPct ?? 999));
+      if (s === 'price_asc') rows.sort((a,b) => (a.totalPrice ?? 9e15) - (b.totalPrice ?? 9e15));
+      if (s === 'psqm_asc') rows.sort((a,b) => (a.pricePerSqm ?? 9e15) - (b.pricePerSqm ?? 9e15));
+      if (s === 'risk_asc') rows.sort((a,b) => (a.risk ?? 999) - (b.risk ?? 999));
+
+      document.getElementById('countBadge').textContent = listings.length;
+      const priced = rows.filter(r => typeof r.totalPrice === 'number');
+      const golden = rows.filter(r => r.verdict === 'اکازیون طلایی').length;
+      const direct = rows.filter(r => r.sellerType === 'مالک مستقیم').length;
+      const avgRisk = rows.length ? (rows.reduce((sum, r) => sum + (Number(r.risk)||0), 0) / rows.length).toFixed(1) : '0';
+
+      document.getElementById('kpis').innerHTML = `
+        <div class="kpi"><div class="lbl">فایل‌های نمایش‌داده‌شده</div><div class="val">${rows.length}</div></div>
+        <div class="kpi"><div class="lbl">دارای قیمت</div><div class="val">${priced.length}</div></div>
+        <div class="kpi"><div class="lbl">اکازیون طلایی (15%-)</div><div class="val" style="color:#166534">${golden}</div></div>
+        <div class="kpi"><div class="lbl">مالک مستقیم</div><div class="val">${direct}</div></div>
+        <div class="kpi"><div class="lbl">میانگین ریسک</div><div class="val">${avgRisk}</div></div>
+      `;
+
+      document.getElementById('dbBody').innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.id}</strong></td>
+          <td>${r.sellerType || '—'}</td>
+          <td>${r.zone || '—'}</td>
+          <td>${r.propertyType || '—'}</td>
+          <td>${fmt(r.area)}</td>
+          <td>${fmt(r.totalPrice)}</td>
+          <td>${fmt(r.pricePerSqm)}</td>
+          <td dir="ltr">${r.diffPct !== null ? (r.diffPct > 0 ? '+' : '') + r.diffPct + '%' : '—'}</td>
+          <td><span class="badge ${badgeClass(r.verdict)}">${r.verdict}</span></td>
+          <td>${r.risk ?? '—'}</td>
+          <td>
+            ${r.gmapUrl ? `<a class="link" href="${r.gmapUrl}" target="_blank">نقشه</a>` : ''}
+            ${(r.gmapUrl && r.sourceUrl) ? ' | ' : ''}
+            ${r.sourceUrl ? `<a class="link" href="${r.sourceUrl}" target="_blank">${r.sourceLabel || 'آگهی'}</a>` : ''}
+          </td>
+          <td><button style="border:none;background:none;color:#b91c1c;cursor:pointer;font-weight:bold;" onclick="delRow('${r.id}')">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function delRow(id) {
+      listings = listings.filter(x => x.id !== id);
+      saveLocal(); refreshZones(); renderDB();
+    }
+
+    function addManualListing() {
+      const id = document.getElementById('nId').value.trim() || ('FILE-' + (listings.length + 1));
+      const zone = document.getElementById('nZone').value.trim() || document.getElementById('locZone').value.trim();
+      const rec = calcFields({
+        id,
+        sellerType: document.getElementById('nSeller').value,
+        zone,
+        propertyType: document.getElementById('nType').value.trim(),
+        area: Number(document.getElementById('nArea').value) || null,
+        totalPrice: Number(document.getElementById('nPrice').value) || null,
+        zoneMedian: Number(document.getElementById('nMed').value) || Number(document.getElementById('locMedian').value) || null,
+        deed: document.getElementById('nDeed').value.trim(),
+        risk: Number(document.getElementById('nRisk').value) || 0,
+        sourceUrl: document.getElementById('nUrl').value.trim(),
+        sourceLabel: 'لینک آگهی',
+        specs: document.getElementById('nSpecs').value.trim(),
+        gmapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(zone)}`
+      });
+      listings.unshift(rec);
+      saveLocal(); refreshZones(); renderDB();
+      alert('فایل با موفقیت اضافه شد و در مرورگر ذخیره گردید.');
+    }
+
+    function importFile(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        let added = 0;
+        json.forEach((row, i) => {
+          const rec = calcFields({
+            id: row.ID || row['شناسه'] || ('IMP-' + (i+1)),
+            sellerType: row.Seller_Status || row['دسته فروشنده'] || row['فروشنده'] || 'نامشخص',
+            zone: row.Zone || row['کلید منطقه'] || row['منطقه'] || 'واردشده',
+            propertyType: row.Property_Type || row['نوع ملک'] || 'آپارتمان',
+            area: Number(row.Area_sqm || row['متراژ (متر)'] || row['متراژ']) || null,
+            totalPrice: Number(row.Total_Price_Toman || row['قیمت کل (تومان)']) || null,
+            zoneMedian: Number(row.Adjusted_Zone_Median_Toman || row['میانه عرف تعدیل‌شده']) || null,
+            risk: Number(row.Risk_Score_0_100 || row['ریسک حقوقی-بصری (0-100)']) || 25,
+            sourceUrl: row.Source_URL || ''
+          });
+          listings.push(rec); added++;
+        });
+        saveLocal(); refreshZones(); renderDB();
+        alert(`${added} ردیف از فایل ایمپورت شد.`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportExcel() {
+      const data = listings.map(r => ({
+        'شناسه': r.id,
+        'فروشنده': r.sellerType,
+        'منطقه': r.zone,
+        'نوع ملک': r.propertyType,
+        'متراژ': r.area,
+        'قیمت کل (تومان)': r.totalPrice,
+        'متری (تومان)': r.pricePerSqm,
+        'میانه عرف (تومان)': r.zoneMedian,
+        'اختلاف درصدی (%)': r.diffPct,
+        'صرفه خرید': r.verdict,
+        'ریسک (0-100)': r.risk,
+        'وضعیت سند': r.deed || '',
+        'توضیحات': r.specs || '',
+        'لینک آگهی': r.sourceUrl || '',
+        'لینک نقشه': r.gmapUrl || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'فایل‌ها');
+      XLSX.writeFile(wb, 'Kian_RealEstate_Export.xlsx');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(listings, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'listings_export.json';
+      a.click();
+    }
+
+    function calcProfit() {
+      const buy = Number(document.getElementById('cBuy').value) || 0;
+      const area = Number(document.getElementById('cArea').value) || 1;
+      const exit = Number(document.getElementById('cExit').value) || 0;
+      const renov = Number(document.getElementById('cRenov').value) || 0;
+      const reg = Number(document.getElementById('cReg').value) || 0;
+      const commPct = (Number(document.getElementById('cComm').value) || 0) / 100;
+      const oppPct = (Number(document.getElementById('cOpp').value) || 0) / 100;
+      const riskPct = (Number(document.getElementById('cRisk').value) || 0) / 100;
+
+      const grossSale = area * exit;
+      const costs = renov + reg + buy * (commPct/2) + grossSale * (commPct/2) + buy * oppPct + buy * riskPct;
+      const net = grossSale - buy - costs;
+      const roi = buy > 0 ? (net / buy) * 100 : 0;
+      const be = (buy + renov + reg + buy * (commPct/2 + oppPct + riskPct)) / (area * (1 - commPct/2));
+
+      document.getElementById('calcResult').innerHTML = `
+        <div class="kpi"><div class="lbl">فروش ناخالص</div><div class="val">${fmt(grossSale)}</div></div>
+        <div class="kpi"><div class="lbl">جمع کل هزینه‌ها</div><div class="val">${fmt(costs)}</div></div>
+        <div class="kpi"><div class="lbl">سود خالص تخمینی</div><div class="val" style="color:${net>=0?'#166534':'#991b1b'}">${fmt(net)}</div></div>
+        <div class="kpi"><div class="lbl">بازده خالص (ROI)</div><div class="val">${roi.toFixed(1)}%</div></div>
+        <div class="kpi"><div class="lbl">نقطه سر‌به‌سر (متری)</div><div class="val">${fmt(be)}</div></div>
+      `;
+    }
+
+    async function init() {
+      generateRadar();
+      calcProfit();
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { listings = JSON.parse(saved).map(calcFields); } catch { listings = []; }
+      }
+      if (!listings.length) {
+        try {
+          const res = await fetch('./data/listings.json');
+          if (res.ok) {
+            listings = (await res.json()).map(calcFields);
+          }
+        } catch (e) {}
+      }
+      refreshZones();
+      renderDB();
+    }
+    init();
+  </script>
+</body>
+</html>
